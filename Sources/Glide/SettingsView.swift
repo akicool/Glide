@@ -33,6 +33,14 @@ struct SettingsView: View {
                         }
                     }
                     Divider()
+                    Row("Панель приложений", detail: settings.fastPanel
+                        ? "Появляется сразу" : "Обычный Cmd+Tab, появляется с паузой") {
+                        Picker("Панель приложений", selection: $settings.fastPanel) {
+                            Text("системная").tag(false)
+                            Text("быстрая").tag(true)
+                        }
+                    }
+                    Divider()
                     SpeedSlider(settings: settings)
                     Divider()
                     Row("Исключения", detail: exclusionSummary) {

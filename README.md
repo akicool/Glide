@@ -9,7 +9,7 @@
 
 <p align="center">Switch macOS apps with two or three fingers on the trackpad.</p>
 
-Glide drives the built-in Cmd+Tab app switcher from the trackpad, without taking over the three- and four-finger swipes macOS uses.
+Glide opens the app switcher from the trackpad, without taking over the three- and four-finger swipes macOS uses.
 
 | Gesture | What it does |
 |---|---|
@@ -21,6 +21,7 @@ Glide drives the built-in Cmd+Tab app switcher from the trackpad, without taking
 ## Features
 
 - **Stays out of the way.** By default a slide counts only if it starts in the top third of the trackpad, so sideways scrolling and swipe-to-go-back keep working below it. You can switch to the whole trackpad, which replaces both.
+- **Two panels to choose from.** Use the system app switcher, or Glide's own panel, which appears at once.
 - **Speed that scales.** The more apps are open, the less travel each one takes. A slider sets the overall speed.
 - **Haptic feedback** on every step: off, weak, medium or strong.
 - **Exclusions.** Turn the slide off in apps that need two-finger swipes themselves, including launchers that float above other windows.
@@ -54,7 +55,8 @@ Don't paste an icon into Finder's Get Info window either: that breaks the signat
 
 - Finger positions come from Apple's private `MultitouchSupport` framework, loaded at run time. This rules out the Mac App Store, and a macOS update may break it.
 - `GestureCore` turns those positions into actions. It makes no system calls, so it is covered by unit tests with simulated finger movement.
-- The actions become synthetic Cmd+Tab key presses. macOS waits a moment before drawing the switcher, so Glide ignores movement for the first 0.2 s to keep the selection from running ahead. [Touch-Tab](https://github.com/ris58h/Touch-Tab) handles the delay in a similar way.
+- With the system panel, the actions become synthetic Cmd+Tab key presses. macOS waits a moment before drawing the switcher, so Glide ignores movement for the first 0.2 s to keep the selection from running ahead. [Touch-Tab](https://github.com/ris58h/Touch-Tab) handles the delay in a similar way.
+- Glide's own panel has nothing to wait for: it draws the running apps in most-recently-used order and activates the chosen one itself.
 
 ## Development
 

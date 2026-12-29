@@ -73,6 +73,15 @@ final class GestureRecognizerTests: XCTestCase {
         XCTAssertEqual(net(play(GestureRecognizer(tuning: topZone), dash + line((80, 65), (93, 65), 0.3))), 2)
     }
 
+    func testInstantPanelCountsMovementFromTheStart() {
+        var instant = topZone
+        instant.panelDelay = 0
+        // 4 mm opens on the first app, 46 more are three steps of 12, however fast.
+        for seconds in [0.15, 1] {
+            XCTAssertEqual(net(play(GestureRecognizer(tuning: instant), line((30, 65), (80, 65), seconds))), 4, "\(seconds) s")
+        }
+    }
+
     func testLineCanGoBackAndDriftVertically() {
         let there = line((30, 65), (90, 65), 1.2), back = line((90, 65), (54, 50), 0.8)
         let a = play(GestureRecognizer(tuning: topZone), there + back)
@@ -177,6 +186,49 @@ final class GestureRecognizerTests: XCTestCase {
         XCTAssertEqual(play(r, line((65, 45), (65, 45), 0.1), fingers: 3, from: 2), [.previousApp], "taps still work")
         r.mayClaimLine = { true }
         XCTAssertGreaterThan(net(play(r, line((30, 65), (100, 65), 0.5), from: 3)), 0)
+    }
+
+    /// Moves two fingers independently, by the given amounts in mm.
+    private func playTwo(_ a: Point, by da: Point, _ b: Point, by db: Point, seconds: Double = 0.4) -> [GestureAction] {
+        let r = GestureRecognizer(), n = Int(seconds * 100)
+        var out: [GestureAction] = []
+        for i in 0...n {
+            let k = Double(i) / Double(n)
+            out += r.process([Finger(id: 1, x: a.x + da.x * k, y: a.y + da.y * k),
+                              Finger(id: 2, x: b.x + db.x * k, y: b.y + db.y * k)], at: Double(i) / 100)
+        }
+        return out + r.process([], at: seconds + 0.01)
+    }
+
+    func testSpreadingAndPinchingAreIgnored() {
+        let l: Point = (50, 45), r: Point = (70, 45)
+        for seconds in [0.1, 0.4, 1.5] {
+            // Real pinches are uneven, so the midpoint drifts sideways.
+            for (da, db) in [(-20.0, 20.0), (-25, 10), (-10, 25), (0, 30), (-30, 0), (3, 30), (8, -8), (2, -16), (18, 0)] {
+                for dy in [0.0, 8, -8] {
+                    XCTAssertEqual(playTwo(l, by: (da, -dy), r, by: (db, dy), seconds: seconds), [], "\(da) \(db) dy \(dy) in \(seconds) s")
+                }
+            }
+            // Thumb below, finger above.
+            XCTAssertEqual(playTwo((50, 30), by: (-6, -10), (65, 60), by: (14, 12), seconds: seconds), [])
+        }
+    }
+
+    func testUnevenLineStillWorks() {
+        let l: Point = (30, 45), r: Point = (50, 47)
+        for (da, db) in [(40.0, 40.0), (44, 36), (36, 44), (46, 34)] {
+            XCTAssertGreaterThan(net(playTwo(l, by: (da, 3), r, by: (db, -2))), 1, "\(da) \(db)")
+        }
+    }
+
+    func testOneFingerMayStartSlightlyEarlier() {
+        let rec = GestureRecognizer()
+        var out: [GestureAction] = []
+        for i in 0...60 {
+            let x = Double(i) * 0.7
+            out += rec.process([Finger(id: 1, x: 30 + x, y: 45), Finger(id: 2, x: 50 + max(0, x - 2.5), y: 45)], at: Double(i) / 100)
+        }
+        XCTAssertGreaterThan(net(out), 1)
     }
 
     func testPinchAndRotationAreIgnored() {

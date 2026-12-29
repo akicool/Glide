@@ -7,9 +7,12 @@ import UniformTypeIdentifiers
 /// User preferences plus the system state shown in the window.
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
+    /// Reading the preferences must not write them back: values given on the command line would stick.
+    private var isLoaded = false
     var onChange: () -> Void = {}
     var onHapticChange: () -> Void = {}
     var onDockChange: () -> Void = {}
+    var onPanelChange: () -> Void = {}
 
     static let zoneFraction = 1.0 / 3
 
@@ -18,6 +21,8 @@ final class Settings: ObservableObject {
     @Published var lineEnabled = true { didSet { save(lineEnabled, "lineEnabled") } }
     /// Lines anywhere on the trackpad replace sideways scrolling; otherwise only in the top third.
     @Published var wholeTrackpad = false { didSet { save(wholeTrackpad, "wholeTrackpad") } }
+    /// Glide's own instant panel instead of the system app switcher.
+    @Published var fastPanel = false { didSet { save(fastPanel, "fastPanel"); onPanelChange() } }
     /// 0 = slow, 0.5 = medium, 1 = fast.
     @Published var speed = 0.5 { didSet { save(speed, "speed") } }
     /// Haptic pattern for GLHaptic, 0 = off.
@@ -35,12 +40,13 @@ final class Settings: ObservableObject {
 
     init() {
         defaults.register(defaults: ["enabled": true, "tapEnabled": true, "lineEnabled": true,
-                                     "wholeTrackpad": false, "speed": 0.5, "haptic": 4,
+                                     "wholeTrackpad": false, "fastPanel": false, "speed": 0.5, "haptic": 4,
                                      "showInDock": true, "excluded": ["app.remixdesign.LaunchOS"]])
         enabled = defaults.bool(forKey: "enabled")
         tapEnabled = defaults.bool(forKey: "tapEnabled")
         lineEnabled = defaults.bool(forKey: "lineEnabled")
         wholeTrackpad = defaults.bool(forKey: "wholeTrackpad")
+        fastPanel = defaults.bool(forKey: "fastPanel")
         if let old = defaults.object(forKey: "lineStep") as? Double { // the three-way choice used before 0.7
             defaults.set(old < 10 ? 0.65 : old > 14 ? 0.2 : 0.4, forKey: "speed")
             defaults.removeObject(forKey: "lineStep")
@@ -49,6 +55,7 @@ final class Settings: ObservableObject {
         haptic = defaults.integer(forKey: "haptic")
         showInDock = defaults.bool(forKey: "showInDock")
         excluded = defaults.stringArray(forKey: "excluded") ?? []
+        isLoaded = true
     }
 
     func tuning(surfaceHeight: Double) -> GestureRecognizer.Tuning {
@@ -56,6 +63,7 @@ final class Settings: ObservableObject {
         t.tapEnabled = tapEnabled
         t.lineEnabled = lineEnabled
         t.lineMinimumY = wholeTrackpad ? 0 : surfaceHeight * (1 - Self.zoneFraction)
+        if fastPanel { t.panelDelay = 0 } // nothing to wait for
         t.listTravel = GestureRecognizer.Tuning.listTravel(speed: speed)
         return t
     }
@@ -104,6 +112,7 @@ final class Settings: ObservableObject {
     }
 
     private func save(_ value: Any, _ key: String) {
+        guard isLoaded else { return }
         defaults.set(value, forKey: key)
         onChange()
     }

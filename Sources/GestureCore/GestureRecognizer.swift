@@ -27,6 +27,9 @@ public final class GestureRecognizer {
         public var tapMovement = 3.0        // mm, any finger
         public var lineMinimumY = 0.0       // mm from the bottom edge; 0 = the whole trackpad
         public var lineClaimDistance = 2.0  // mm before deciding between a line and a scroll
+        /// Fingers sliding together keep their distance. More change than this share of the travel is a pinch.
+        public var lineMaxSpread = 0.6
+        public var lineUndecidedLimit = 6.0 // mm of movement after which an unclear start is given up
         public var lineOpenDistance = 4.0  // mm before the panel opens
         /// mm of travel that covers the whole list, so more apps means proportionally faster stepping.
         public var listTravel = 70.0
@@ -63,6 +66,7 @@ public final class GestureRecognizer {
     // Two-finger line.
     private var ids: Set<Int32> = []
     private var start: Point = (0, 0)
+    private var startGap: Point = (0, 0)    // from one finger to the other
     private var anchor = 0.0
     private var openTime = 0.0
     private var step = 0.0
@@ -128,28 +132,41 @@ public final class GestureRecognizer {
                 return [.commit]
             }
         }
-        return advance(to: Self.center(fingers), at: time)
+        return advance(to: Self.center(fingers), gap: Self.gap(fingers), at: time)
     }
 
     private static func center(_ f: [Finger]) -> Point {
         (f.reduce(0) { $0 + $1.x } / Double(f.count), f.reduce(0) { $0 + $1.y } / Double(f.count))
     }
 
+    private static func gap(_ f: [Finger]) -> Point {
+        let (a, b) = f[0].id < f[1].id ? (f[0], f[1]) : (f[1], f[0])
+        return (b.x - a.x, b.y - a.y)
+    }
+
     private func begin(_ fingers: [Finger]) {
         ids = Set(fingers.map(\.id))
         start = Self.center(fingers)
+        startGap = Self.gap(fingers)
         phase = start.y >= tuning.lineMinimumY ? .tracking : .ignoring
     }
 
-    private func advance(to p: Point, at time: Double) -> [GestureAction] {
+    private func advance(to p: Point, gap: Point, at time: Double) -> [GestureAction] {
         let dx = p.x - start.x, dy = p.y - start.y
-        if phase == .tracking {
-            guard hypot(dx, dy) >= tuning.lineClaimDistance else { return [] }
+        if phase != .open {
+            let travel = hypot(dx, dy), spread = hypot(gap.x - startGap.x, gap.y - startGap.y)
+            // Checked until the panel opens, because a pinch can begin like a line.
+            if spread > tuning.lineMaxSpread * travel {
+                if max(travel, spread) >= tuning.lineUndecidedLimit { phase = .ignoring }
+                return []
+            }
+            guard travel >= tuning.lineClaimDistance else { return [] }
             // Decided once per touch: a scroll never turns into a line halfway.
-            guard abs(dx) > 2 * abs(dy), mayClaimLine() else { phase = .ignoring; return [] }
-            phase = .claimed
-        }
-        if phase == .claimed {
+            guard abs(dx) > 2 * abs(dy) else { phase = .ignoring; return [] }
+            if phase == .tracking {
+                guard mayClaimLine() else { phase = .ignoring; return [] }
+                phase = .claimed
+            }
             guard abs(dx) >= tuning.lineOpenDistance else { return [] }
             phase = .open
             anchor = p.x

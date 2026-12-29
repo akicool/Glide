@@ -28,6 +28,13 @@ if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.argum
     exit(0)
 }
 
+// `Glide --snapshot-panel out.png` does the same for the instant app panel and times it.
+if let i = CommandLine.arguments.firstIndex(of: "--snapshot-panel"), CommandLine.arguments.count > i + 1 {
+    app.setActivationPolicy(.accessory)
+    SwitcherPanel.snapshot(to: CommandLine.arguments[i + 1])
+    exit(0)
+}
+
 // `Glide --snapshot-exclusions out.png` draws the exclusions list and prints the apps it offers.
 if let i = CommandLine.arguments.firstIndex(of: "--snapshot-exclusions"), CommandLine.arguments.count > i + 1 {
     app.setActivationPolicy(.accessory)

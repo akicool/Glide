@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let live = LiveTouches()
     private let switcher = AppSwitcher()
     private let filter = EventFilter()
+    /// Exists only while the instant panel is turned on.
+    private var panel: SwitcherPanel?
     private lazy var window = SettingsWindow(settings: settings, live: live)
     private var recognizers: [Int32: GestureRecognizer] = [:]
     private var lastFrame = Date.distantPast
@@ -22,6 +24,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.setActivationPolicy(settings.showInDock ? .regular : .accessory)
     }
 
+    private func applyPanelPreference() {
+        abortAll() // with whichever switcher is showing now
+        guard settings.fastPanel else { panel = nil; return }
+        guard panel == nil else { return }
+        let new = SwitcherPanel()
+        new.onSelectSelf = { [weak self] in self?.showSettings() }
+        new.warmUp()
+        panel = new
+    }
+
+    private func perform(_ action: GestureAction) {
+        if let panel, action != .previousApp { panel.perform(action) } else { switcher.perform(action) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMainMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -33,6 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Leaving the Dock deactivates the app, which would send its window to the back.
             DispatchQueue.main.async { self?.window.show() }
         }
+        settings.onPanelChange = { [weak self] in self?.applyPanelPreference() }
+        applyPanelPreference()
         settings.onHapticChange = { [weak self] in self?.vibrate(device: 0) }
         updateIcon()
 
@@ -94,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func abortAll() {
-        recognizers.values.flatMap { $0.abort() }.forEach(switcher.perform)
+        recognizers.values.flatMap { $0.abort() }.forEach(perform)
     }
 
     private func reset() {
@@ -113,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let actions = settings.enabled ? recognizer.process(fingers, at: time) : []
         for action in actions {
             if action == .previousApp, Date().timeIntervalSince(filter.lastClick) < 0.5 { continue }
-            if settings.hasAccess { switcher.perform(action) }
+            if settings.hasAccess { perform(action) }
             if action != .open, action != .commit { vibrate(device: device) }
             describe(action)
         }
