@@ -28,7 +28,7 @@ Glide opens the app switcher from the trackpad, without taking over the three- a
 - **Live preview** of your fingers in the settings window.
 - Runs from the menu bar, with an optional Dock icon and launch at login.
 
-The interface is currently in Russian only.
+The interface is in English and Russian. It follows the macOS language, or you can pick one in the settings.
 
 ## Install
 

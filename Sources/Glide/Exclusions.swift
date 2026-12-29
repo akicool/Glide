@@ -58,15 +58,15 @@ struct AppInfo: Identifiable {
     }
 }
 
-/// The list behind the "Изменить…" button.
+/// The list behind the "Edit…" button.
 struct ExclusionsEditor: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Линия отключена в приложениях").font(.headline)
+            Text(tr("Slide is off in these apps")).font(.headline)
             if settings.excluded.isEmpty {
-                Text("Пока пусто. Добавьте приложение, в котором нужен свайп двумя пальцами.")
+                Text(tr("No apps yet. Add one where you need two-finger swipes."))
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 6) {
@@ -77,18 +77,18 @@ struct ExclusionsEditor: View {
                         Spacer()
                         Button { settings.excluded.removeAll { $0 == app.id } } label: { Image(systemName: "minus.circle.fill") }
                             .buttonStyle(.borderless).foregroundStyle(.secondary)
-                            .help("Убрать из исключений").accessibilityLabel("Убрать \(app.name)")
+                            .help(tr("Remove from exclusions")).accessibilityLabel(tr("Remove %@", app.name))
                     }
                 }
             }
-            Menu("Добавить") {
+            Menu(tr("Add")) {
                 ForEach(AppInfo.candidates(excluding: settings.excluded)) { app in
                     Button { settings.exclude([app.id]) } label: {
                         Label { Text(app.name) } icon: { Image(nsImage: Self.menuSize(app.icon)) }
                     }
                 }
                 Divider()
-                Button("Выбрать в «Программах»…") { settings.chooseExcludedApps() }
+                Button(tr("Choose from Applications…")) { settings.chooseExcludedApps() }
             }
             .fixedSize()
         }

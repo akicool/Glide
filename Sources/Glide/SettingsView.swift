@@ -13,38 +13,38 @@ struct SettingsView: View {
             Card {
                 TrackpadPreview(settings: settings, live: live)
                 Divider()
-                Row("Жесты включены") { Toggle("Жесты включены", isOn: $settings.enabled) }
+                Row(tr("Gestures on")) { Toggle(tr("Gestures on"), isOn: $settings.enabled) }
             }
             Card {
-                Row("Тап тремя пальцами", detail: "Сразу в прошлое приложение", icon: "hand.tap") {
-                    Toggle("Тап тремя пальцами", isOn: $settings.tapEnabled)
+                Row(tr("Three-finger tap"), detail: tr("Goes straight to the previous app"), icon: "hand.tap") {
+                    Toggle(tr("Three-finger tap"), isOn: $settings.tapEnabled)
                 }
                 Divider()
-                Row("Линия двумя пальцами", detail: "Открывает список приложений и листает его", icon: "arrow.left.and.right") {
-                    Toggle("Линия двумя пальцами", isOn: $settings.lineEnabled)
+                Row(tr("Two-finger slide"), detail: tr("Opens the app switcher and moves through it"), icon: "arrow.left.and.right") {
+                    Toggle(tr("Two-finger slide"), isOn: $settings.lineEnabled)
                 }
                 Divider()
                 Group {
-                    Row("Где начинать линию", detail: settings.wholeTrackpad
-                        ? "Отключает прокрутку вбок и «назад»" : "Ниже прокрутка работает как обычно") {
-                        Picker("Где начинать линию", selection: $settings.wholeTrackpad) {
-                            Text("в верхней трети").tag(false)
-                            Text("на всём тачпаде").tag(true)
+                    Row(tr("Where to start the slide"), detail: settings.wholeTrackpad
+                        ? tr("Replaces sideways scrolling and swipe back") : tr("Scrolling works as usual below it")) {
+                        Picker(tr("Where to start the slide"), selection: $settings.wholeTrackpad) {
+                            Text(tr("Top third")).tag(false)
+                            Text(tr("Whole trackpad")).tag(true)
                         }
                     }
                     Divider()
-                    Row("Панель приложений", detail: settings.fastPanel
-                        ? "Появляется сразу" : "Обычный Cmd+Tab, появляется с паузой") {
-                        Picker("Панель приложений", selection: $settings.fastPanel) {
-                            Text("системная").tag(false)
-                            Text("быстрая").tag(true)
+                    Row(tr("App switcher"), detail: settings.fastPanel
+                        ? tr("Appears at once") : tr("Standard Cmd+Tab, appears after a pause")) {
+                        Picker(tr("App switcher"), selection: $settings.fastPanel) {
+                            Text(tr("System")).tag(false)
+                            Text(tr("Instant")).tag(true)
                         }
                     }
                     Divider()
                     SpeedSlider(settings: settings)
                     Divider()
-                    Row("Исключения", detail: exclusionSummary) {
-                        Button("Изменить…") { isEditingExclusions = true }
+                    Row(tr("Exclusions"), detail: exclusionSummary) {
+                        Button(tr("Edit…")) { isEditingExclusions = true }
                             .popover(isPresented: $isEditingExclusions, arrowEdge: .trailing) {
                                 ExclusionsEditor(settings: settings)
                             }
@@ -52,21 +52,29 @@ struct SettingsView: View {
                 }
                 .disabled(!settings.lineEnabled)
                 Divider()
-                Row("Вибрация") {
-                    Picker("Вибрация", selection: $settings.haptic) {
-                        Text("выключена").tag(0)
-                        Text("слабая").tag(3)
-                        Text("средняя").tag(4)
-                        Text("сильная").tag(6)
+                Row(tr("Haptic feedback")) {
+                    Picker(tr("Haptic feedback"), selection: $settings.haptic) {
+                        Text(tr("Off")).tag(0)
+                        Text(tr("Weak")).tag(3)
+                        Text(tr("Medium")).tag(4)
+                        Text(tr("Strong")).tag(6)
                     }
                 }
             }
             .disabled(!settings.enabled)
             Card {
-                Row("Показывать в Dock") { Toggle("Показывать в Dock", isOn: $settings.showInDock) }
+                Row(tr("Language")) {
+                    Picker(tr("Language"), selection: $settings.language) {
+                        Text(tr("Same as macOS")).tag(Language.system)
+                        Text("English").tag(Language.english)
+                        Text("Русский").tag(Language.russian)
+                    }
+                }
                 Divider()
-                Row("Запускать при входе в систему", detail: settings.loginError) {
-                    Toggle("Запускать при входе в систему", isOn: Binding(
+                Row(tr("Show in Dock")) { Toggle(tr("Show in Dock"), isOn: $settings.showInDock) }
+                Divider()
+                Row(tr("Launch at login"), detail: settings.loginError) {
+                    Toggle(tr("Launch at login"), isOn: Binding(
                         get: { settings.launchAtLogin }, set: { settings.setLaunchAtLogin($0) }))
                 }
             }
@@ -81,9 +89,9 @@ struct SettingsView: View {
     private var exclusionSummary: String {
         let names = settings.excluded.map { AppInfo(bundleID: $0).name }
         switch names.count {
-        case 0: return "Линия работает во всех приложениях"
-        case 1...2: return "Линия отключена в " + names.joined(separator: ", ")
-        default: return "Линия отключена в \(names[0]) и ещё \(names.count - 1)"
+        case 0: return tr("Slide works in all apps")
+        case 1...2: return tr("Slide is off in %@", names.joined(separator: ", "))
+        default: return tr("Slide is off in %@ and %d more", names[0], names.count - 1)
         }
     }
 
@@ -92,13 +100,13 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Нужен доступ").font(.headline)
-                    Text("Включите Glide в «Универсальном доступе». Если он уже в списке, удалите его и добавьте снова.")
+                    Text(tr("Access needed")).font(.headline)
+                    Text(tr("Turn on Glide in Accessibility. If it is already listed, remove it and add it again."))
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Button("Открыть") { settings.openAccessibilitySettings() }.controlSize(.regular)
+                Button(tr("Open")) { settings.openAccessibilitySettings() }.controlSize(.regular)
             }
             .padding(.vertical, 10)
         }
@@ -141,7 +149,7 @@ private struct Row<Control: View>: View {
             Spacer(minLength: 8)
             control.labelsHidden().fixedSize() // the title is still read out by VoiceOver
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 7)
     }
 }
 
@@ -152,7 +160,7 @@ private struct SpeedSlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Скорость листания")
+                Text(tr("Speed"))
                 Spacer()
                 Text("\(Int((settings.speed * 100).rounded())) %").monospacedDigit().foregroundStyle(.secondary)
             }
@@ -163,14 +171,14 @@ private struct SpeedSlider: View {
                 settings.tickSpeed()
             }), in: 0...1)
             .labelsHidden()
-            .accessibilityLabel("Скорость листания")
+            .accessibilityLabel(tr("Speed"))
             ZStack {
-                Text("медленно").frame(maxWidth: .infinity, alignment: .leading)
-                Text("средне")
-                Text("быстро").frame(maxWidth: .infinity, alignment: .trailing)
+                Text(tr("slow")).frame(maxWidth: .infinity, alignment: .leading)
+                Text(tr("medium"))
+                Text(tr("fast")).frame(maxWidth: .infinity, alignment: .trailing)
             }
             .font(.caption).foregroundStyle(.secondary)
-            Text("Открыто приложений: \(settings.appCount), шаг \(step) мм")
+            Text(tr("Open apps: %d, step: %@ mm", settings.appCount, step))
                 .font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(.vertical, 9)
@@ -178,7 +186,7 @@ private struct SpeedSlider: View {
 
     private var step: String {
         settings.tuning(surfaceHeight: 0).step(appCount: settings.appCount)
-            .formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "ru")))
+            .formatted(.number.precision(.fractionLength(0...1)).locale(Language.locale))
     }
 }
 
@@ -197,7 +205,7 @@ private struct TrackpadPreview: View {
                         let height = settings.wholeTrackpad ? geo.size.height : geo.size.height * Settings.zoneFraction
                         ZStack {
                             Rectangle().fill(.tint.opacity(live.isDrawing ? 0.3 : 0.12))
-                            Label("Линия", systemImage: "arrow.left.and.right")
+                            Label(tr("Slide"), systemImage: "arrow.left.and.right")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         .frame(height: height)
@@ -216,12 +224,12 @@ private struct TrackpadPreview: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Касания тачпада. \(caption)")
+        .accessibilityLabel(tr("Trackpad touches. %@", caption))
     }
 
     private var caption: String {
-        if !settings.hasTrackpad { return "Тачпад не найден" }
-        return live.lastGesture ?? "Коснитесь тачпада, чтобы проверить жесты"
+        if !settings.hasTrackpad { return tr("No trackpad found") }
+        return live.lastGesture ?? tr("Touch the trackpad to try the gestures")
     }
 }
 

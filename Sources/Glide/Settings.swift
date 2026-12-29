@@ -12,6 +12,7 @@ final class Settings: ObservableObject {
     var onChange: () -> Void = {}
     var onHapticChange: () -> Void = {}
     var onDockChange: () -> Void = {}
+    var onLanguageChange: () -> Void = {}
     var onPanelChange: () -> Void = {}
 
     static let zoneFraction = 1.0 / 3
@@ -30,6 +31,10 @@ final class Settings: ObservableObject {
 
     /// Bundle identifiers of apps where lines are left alone.
     @Published var excluded: [String] = [] { didSet { save(excluded, "excluded") } }
+    @Published var language = Language.system {
+        willSet { Language.current = newValue } // before the views redraw
+        didSet { save(language.rawValue, "language"); if isLoaded { onLanguageChange() } }
+    }
     @Published var showInDock = true { didSet { save(showInDock, "showInDock"); onDockChange() } }
 
     @Published var hasAccess = true
@@ -55,6 +60,7 @@ final class Settings: ObservableObject {
         haptic = defaults.integer(forKey: "haptic")
         showInDock = defaults.bool(forKey: "showInDock")
         excluded = defaults.stringArray(forKey: "excluded") ?? []
+        language = Language(rawValue: defaults.string(forKey: "language") ?? "") ?? .system
         isLoaded = true
     }
 
@@ -89,8 +95,8 @@ final class Settings: ObservableObject {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
-        panel.prompt = "Добавить"
-        panel.message = "Выберите приложения, в которых линия двумя пальцами не нужна"
+        panel.prompt = tr("Add")
+        panel.message = tr("Choose apps where the two-finger slide should be off")
         guard panel.runModal() == .OK else { return }
         exclude(panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier })
     }

@@ -8,6 +8,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # AppIcon.icon has separate light and dark colours; this produces Assets.car plus AppIcon.icns for older systems.
 xcrun actool Assets/AppIcon.icon --compile "$APP/Contents/Resources" --app-icon AppIcon --platform macosx \
     --minimum-deployment-target 13.0 --output-partial-info-plist build/icon.plist --errors --warnings > build/icon.log || { cat build/icon.log; exit 1; }
+cp -R Resources/ru.lproj "$APP/Contents/Resources/"
 cp "$(swift build -c release --show-bin-path)/Glide" "$APP/Contents/MacOS/Glide"
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -16,10 +17,12 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleIdentifier</key><string>local.glide</string>
 <key>CFBundleName</key><string>Glide</string>
 <key>CFBundleExecutable</key><string>Glide</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.11</string>
+<key>CFBundleShortVersionString</key><string>0.12</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>
 P
@@ -31,4 +34,4 @@ if [ "${1:-}" = "--install" ]; then
     # Change Assets/AppIcon.icon (in Icon Composer) instead.
     codesign --verify --strict "$APP"
 fi
-echo "Готово: $APP"
+echo "Built $APP"

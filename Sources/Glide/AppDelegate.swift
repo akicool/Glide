@@ -49,6 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Leaving the Dock deactivates the app, which would send its window to the back.
             DispatchQueue.main.async { self?.window.show() }
         }
+        settings.onLanguageChange = { [weak self] in
+            NSApp.mainMenu = self?.makeMainMenu()
+            self?.live.lastGesture = nil // was written in the old language
+        }
         settings.onPanelChange = { [weak self] in self?.applyPanelPreference() }
         applyPanelPreference()
         settings.onHapticChange = { [weak self] in self?.vibrate(device: 0) }
@@ -148,11 +152,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func describe(_ action: GestureAction) {
         switch action {
-        case .previousApp: live.lastGesture = "Тап: прошлое приложение"
-        case .open: live.lastGesture = "Линия: список открыт"
-        case .step(let n): live.lastGesture = n > 0 ? "Линия: вперёд" : "Линия: назад"
-        case .commit: live.lastGesture = "Линия: приложение выбрано"
-        case .cancel: live.lastGesture = "Отменено"
+        case .previousApp: live.lastGesture = tr("Tap: previous app")
+        case .open: live.lastGesture = tr("Slide: switcher open")
+        case .step(let n): live.lastGesture = n > 0 ? tr("Slide: forward") : tr("Slide: back")
+        case .commit: live.lastGesture = tr("Slide: app selected")
+        case .cancel: live.lastGesture = tr("Cancelled")
         }
     }
 
@@ -161,28 +165,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if !settings.hasAccess {
-            menu.addItem(item("Дать доступ…", #selector(openAccessibility)))
+            menu.addItem(item(tr("Allow access…"), #selector(openAccessibility)))
             menu.addItem(.separator())
         }
-        let toggle = item("Жесты включены", #selector(toggleEnabled))
+        let toggle = item(tr("Gestures on"), #selector(toggleEnabled))
         toggle.state = settings.enabled ? .on : .off
         menu.addItem(toggle)
         // Opening this menu does not change the active app.
         if let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
-            let exclude = item("Отключить линию в «\(app.localizedName ?? id)»", #selector(toggleExclusion(_:)))
+            let exclude = item(tr("Turn off slide in %@", app.localizedName ?? id), #selector(toggleExclusion(_:)))
             exclude.representedObject = id
             exclude.state = settings.excluded.contains(id) ? .on : .off
             menu.addItem(exclude)
         }
-        menu.addItem(item("Настройки…", #selector(showSettings), key: ","))
+        menu.addItem(item(tr("Settings…"), #selector(showSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Выйти из Glide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: tr("Quit Glide"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     private func makeMainMenu() -> NSMenu {
         let main = NSMenu(), holder = NSMenuItem(), sub = NSMenu()
-        sub.addItem(withTitle: "Закрыть окно", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        sub.addItem(withTitle: "Выйти из Glide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        sub.addItem(withTitle: tr("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        sub.addItem(withTitle: tr("Quit Glide"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         holder.submenu = sub
         main.addItem(holder)
         return main
