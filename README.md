@@ -32,7 +32,15 @@ The interface is in English and Russian. It follows the macOS language, or you c
 
 ## Install
 
-There is no prebuilt download; build it from source. You need macOS 13 or later and Xcode 26 or later (for the Icon Composer icon).
+1. Download the DMG from the [latest release](https://github.com/akicool/Glide/releases/latest) and drag Glide to Applications.
+2. Open Glide. It is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. Allow Glide in **System Settings → Privacy & Security → Accessibility**. It needs this to send Cmd+Tab and to hold back scrolling while you slide.
+
+Glide needs macOS 13 or later. It has been used only on an Apple silicon MacBook with macOS 27.2; the Intel version is included but has not been tried on an Intel Mac.
+
+### Build from source
+
+You need Xcode 26 or later (for the Icon Composer icon).
 
 ```bash
 git clone https://github.com/akicool/Glide.git
@@ -41,13 +49,9 @@ cd Glide
 open /Applications/Glide.app
 ```
 
-Then allow Glide in **System Settings → Privacy & Security → Accessibility**. It needs this to send Cmd+Tab and to hold back scrolling while you slide.
+### Access stops working after an update
 
-Glide has been used only on an Apple silicon MacBook with macOS 27.2.
-
-### Access stops working after a rebuild
-
-The app is signed ad hoc, so macOS treats every build as a new app. Remove Glide from the Accessibility list with **−**, then add it again with **+**. Turning the switch off and on is not enough.
+The app is signed ad hoc, so macOS treats every version as a new app. Remove Glide from the Accessibility list with **−**, then add it again with **+**. Turning the switch off and on is not enough.
 
 Don't paste an icon into Finder's Get Info window either: that breaks the signature, and macOS then refuses access. Edit `Assets/AppIcon.icon` in Icon Composer and rebuild.
 
@@ -63,6 +67,7 @@ Don't paste an icon into Finder's Get Info window either: that breaks the signat
 ```bash
 swift test      # gesture tests
 ./build.sh      # builds build/Glide.app
+./dmg/make.sh   # builds build/Glide-<version>.dmg (needs create-dmg)
 ```
 
 To check that the trackpad is being read, without sending any keys:

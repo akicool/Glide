@@ -1,15 +1,18 @@
 #!/bin/bash
 # Builds build/Glide.app; with --install, also copies it to /Applications.
+# With --universal, builds for Intel as well as Apple silicon.
 set -euo pipefail
 cd "$(dirname "$0")"
-swift build -c release --product Glide
+ARCHS=""
+[ "${1:-}" != "--universal" ] || ARCHS="--arch arm64 --arch x86_64"
+swift build -c release $ARCHS --product Glide
 APP=build/Glide.app
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # AppIcon.icon has separate light and dark colours; this produces Assets.car plus AppIcon.icns for older systems.
 xcrun actool Assets/AppIcon.icon --compile "$APP/Contents/Resources" --app-icon AppIcon --platform macosx \
     --minimum-deployment-target 13.0 --output-partial-info-plist build/icon.plist --errors --warnings > build/icon.log || { cat build/icon.log; exit 1; }
 cp -R Resources/ru.lproj "$APP/Contents/Resources/"
-cp "$(swift build -c release --show-bin-path)/Glide" "$APP/Contents/MacOS/Glide"
+cp "$(swift build -c release $ARCHS --show-bin-path)/Glide" "$APP/Contents/MacOS/Glide"
 cat > "$APP/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
