@@ -9,6 +9,13 @@
 
 <p align="center">Switch macOS apps with two or three fingers on the trackpad.</p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.gif">
+    <img src="docs/demo-light.gif" width="600" alt="Two fingers slide right on a MacBook trackpad: the app switcher opens, the selection moves along, and lifting the fingers opens the chosen app. A three-finger tap then goes back to the first app.">
+  </picture>
+</p>
+
 Glide opens the app switcher from the trackpad, without taking over the three- and four-finger swipes macOS uses.
 
 | Gesture | What it does |
