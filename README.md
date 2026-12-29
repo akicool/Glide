@@ -70,3 +70,7 @@ To check that the trackpad is being read, without sending any keys:
 ```bash
 build/Glide.app/Contents/MacOS/Glide --probe 10
 ```
+
+## License
+
+[MIT](LICENSE)
